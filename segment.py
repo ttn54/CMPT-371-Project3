@@ -1,4 +1,4 @@
-# Name: <your full name> (<your student number>), <partner> (<their number>)
+# Name: Israk Farhan (301412948), <partner> (<their number>)
 """The segment format, the checksum, the sequence space, and the shared buffer.
 
 Both of your programs import this module, which is why the seed lives here: it
@@ -44,7 +44,23 @@ def checksum(data):
     Running this over a whole datagram exactly as received, checksum field
     included, gives zero if and only if nothing changed in transit.
     """
-    raise NotImplementedError
+    # Pad odd-length data for checksum calculation
+    if len(data) % 2 != 0:
+        data += b"\x00"
+
+    total = 0
+
+    # Add each 16-bit word in big-endian order
+    for i in range(0, len(data), 2):
+        word = (data[i] << 8) | data[i + 1]
+        total += word
+
+    # Fold the carry bits back into the lower 16 bits
+    while total >> 16:
+        total = (total & 0xFFFF) + (total >> 16)
+
+    # Return the one's complement
+    return (~total) & 0xFFFF
 
 
 class RDTSegment:
@@ -97,7 +113,28 @@ class RDTSegment:
         a damaged length field is a corruption, and the two are otherwise
         indistinguishable.
         """
-        raise NotImplementedError
+        # Check for corruption first
+        if checksum(data) != 0:
+            return "checksum"
+
+        # Make sure the complete header is present
+        if len(data) < HEADER_LEN:
+            return "length"
+
+        # Extract the header fields
+        seqNum, ackNum, flags, value, rcvWin, length = struct.unpack(
+            HEADER, data[:HEADER_LEN]
+        )
+
+        # Reject segments containing reserved flags
+        if flags & FLAG_RESERVED:
+            return "flags"
+
+        # Verify the payload length.
+        if length != len(data) - HEADER_LEN:
+            return "length"
+
+        return None
 
     @property
     def isAck(self):
@@ -299,7 +336,27 @@ class RdtBuffer:
         Follow putNext: take the Condition, wait_for the state you need, change
         it, notify_all, release.
         """
-        raise NotImplementedError
+        with self.cv:
+            ready = self.cv.wait_for(
+                lambda: self.slots[self.base % self.size] is not None 
+                    or self.closed, timeout
+            )
+
+            if not ready:
+                return None
+
+            index = self.base % self.size
+            seg = self.slots[index]
+
+            if seg is None:
+                return None
+
+            self.slots[index] = None
+            self.base += 1
+
+            self.cv.notify_all()
+
+            return seg
 
     def putSeqNum(self, seg, index):
         """Place a segment at a logical index that may be ahead of `base`.
@@ -341,7 +398,30 @@ class RdtBuffer:
         which is why one call can free several slots and wake an application
         thread that has been blocked in putNext.
         """
-        raise NotImplementedError
+        with self.cv:
+            if not self.base <= index < self.next:
+                return False
+
+            seg = self.slots[index % self.size]
+
+            if seg is None:
+                return False
+
+            seg.acked = True
+
+            # Slide the window past acknowledged segments
+            while self.base < self.next:
+                slot = self.base % self.size
+                current = self.slots[slot]
+
+                if current is None or not current.acked:
+                    break
+
+                self.slots[slot] = None
+                self.base += 1
+
+            self.cv.notify_all()
+            return True
 
 
 # ============================================================================

@@ -1,4 +1,4 @@
-# Name: <your full name> (<your student number>), <partner> (<their number>)
+# Name: Israk Farhan (301412948), <partner> (<their number>)
 """The receiving half of the protocol: Go-Back-N and Selective Repeat.
 
 Go-Back-N keeps a receive window of one and buffers nothing. Selective Repeat
@@ -50,7 +50,16 @@ class Receiver:
         config.WINDOW until task 5 and segment.checkWindow(protocol) afterward.
         Go-Back-N never needs it: its receive window is one segment.
         """
-        raise NotImplementedError
+        self.sock = sock
+        self.channelAddr = channelAddr
+        self.protocol = protocol
+        
+        # Shared receive buffer
+        self.buf = RdtBuffer(config.RCV_BUF)
+
+        # Network thread and connection state.
+        self.running = False
+        self.thread = None
 
     def start(self):
         """Start the network thread.
@@ -68,7 +77,82 @@ class Receiver:
         flow control in task 3 exists to prevent. Keep the socket call and the
         delivery outside the buffer's Condition and it stays survivable.
         """
-        raise NotImplementedError
+        self.running = True
+        self.sock.settimeout(0.005)
+
+        def networkLoop():
+            while self.running:
+                
+                try:
+                    data, _ = self.sock.recvfrom(65535)
+                
+                except socket.timeout:
+                    continue
+
+                except OSError:
+                    break
+
+                # Validate the incoming segment.
+                reason = RDTSegment.validate(data)
+
+                if reason == "checksum":
+                    segment.traceCorrupt(-1)
+                    continue
+
+                if reason is not None:
+                    segment.traceDrop(-1, reason)
+                    continue
+
+                seg = RDTSegment.unpack(data)
+
+                rcvBase = self.buf.firstEmpty()
+
+                segment.traceRecv(
+                    seg,
+                    self.buf.base,
+                    rcvBase,
+                    self.buf.freeSlots(),
+                )
+
+                if seg.flags != 0:
+                    continue
+
+                # Accept only the next expected segment.
+                if seg.seqNum == rcvBase:
+                    self.buf.putNext(seg)
+
+                else:
+                    # Discard duplicate or out-of-order data.
+                    reason = (
+                        "dup" if seg.seqNum < rcvBase 
+                        else "window"
+                    )
+
+                    segment.traceDrop(seg.seqNum, reason)
+
+                # Acknowledge the last in-order segment.
+                rcvBase = self.buf.firstEmpty()
+
+                if rcvBase > 0:
+                    ack = RDTSegment(
+                        ackNum=rcvBase - 1,
+                        flags=segment.FLAG_ACK,
+                        rcvWin=self.buf.freeSlots()
+                    )
+
+                    self.sock.sendto(ack.pack(), self.channelAddr)
+                    segment.traceSend(
+                        ack, 
+                        self.buf.base, 
+                        rcvBase,
+                        ack.rcvWin
+                    )
+        self.thread = threading.Thread(
+            target=networkLoop, 
+            daemon=True
+        )
+
+        self.thread.start()
 
     def receive(self):
         """Return one segment's payload, in order, blocking until there is one.
@@ -77,7 +161,16 @@ class Receiver:
         has been handed over. Each segment must be returned exactly once, ever,
         however many times it arrives.
         """
-        raise NotImplementedError
+        seg = self.buf.getNext()
+
+        if seg is None:
+            return None
+
+        segment.traceDeliver(
+            seg.seqNum, len(seg.payload)
+        )
+
+        return seg.payload
 
     def waitClosed(self):
         """Block until the connection has been taken down, and report whether

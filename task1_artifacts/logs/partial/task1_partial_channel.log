@@ -1,0 +1,46 @@
+receiver registered from 127.0.0.1:56243
+d seq 0 attempt 0   queue 0.0ms  tx 2.3ms  prop 23.4ms
+a ack 0 attempt 0   queue 0.0ms  tx 0.3ms  prop 17.5ms
+d seq 1 attempt 0   queue 0.0ms  tx 2.3ms  prop 16.9ms
+a ack 1 attempt 0   queue 0.0ms  tx 0.3ms  prop 21.6ms
+d seq 2 attempt 0   queue 0.0ms  tx 2.3ms  prop 24.6ms
+a ack 2 attempt 0   DROP policy
+d seq 2 attempt 1   queue 0.0ms  tx 2.3ms  prop 16.9ms
+a ack 2 attempt 1   queue 0.0ms  tx 0.3ms  prop 24.2ms
+d seq 3 attempt 0   queue 0.0ms  tx 2.3ms  prop 20.8ms
+a ack 3 attempt 0   queue 0.0ms  tx 0.3ms  prop 21.4ms
+d seq 4 attempt 0   queue 0.0ms  tx 2.3ms  prop 19.6ms
+a ack 4 attempt 0   queue 0.0ms  tx 0.3ms  prop 18.9ms
+d seq 5 attempt 0   queue 0.0ms  tx 2.3ms  prop 16.5ms
+a ack 5 attempt 0   queue 0.0ms  tx 0.3ms  prop 20.7ms
+d seq 6 attempt 0   queue 0.0ms  tx 2.3ms  prop 19.3ms
+a ack 6 attempt 0   queue 0.0ms  tx 0.3ms  prop 19.5ms
+d seq 7 attempt 0   DROP policy
+d seq 7 attempt 1   queue 0.0ms  tx 2.3ms  prop 22.4ms
+a ack 7 attempt 0   queue 0.0ms  tx 0.3ms  prop 19.1ms
+d seq 8 attempt 0   queue 0.0ms  tx 2.3ms  prop 16.0ms
+a ack 8 attempt 0   queue 0.0ms  tx 0.3ms  prop 17.7ms
+d seq 9 attempt 0   queue 0.0ms  tx 2.3ms  prop 18.3ms
+a ack 9 attempt 0   queue 0.0ms  tx 0.3ms  prop 17.9ms
+d seq 10 attempt 0   queue 0.0ms  tx 2.3ms  prop 17.5ms
+a ack 10 attempt 0   queue 0.0ms  tx 0.3ms  prop 21.9ms
+d seq 11 attempt 0   queue 0.0ms  tx 2.3ms  prop 24.2ms
+a ack 11 attempt 0   queue 0.0ms  tx 0.3ms  prop 15.1ms
+d seq 12 attempt 0   queue 0.0ms  tx 2.3ms  prop 18.9ms
+a ack 12 attempt 0   queue 0.0ms  tx 0.3ms  prop 18.2ms
+d seq 13 attempt 0   queue 0.0ms  tx 2.3ms  prop 20.4ms
+a ack 13 attempt 0   queue 0.0ms  tx 0.3ms  prop 21.0ms
+d seq 14 attempt 0   queue 0.0ms  tx 2.3ms  prop 19.6ms
+a ack 14 attempt 0   queue 0.0ms  tx 0.3ms  prop 21.0ms
+d seq 15 attempt 0   queue 0.0ms  tx 2.3ms  prop 23.2ms
+a ack 15 attempt 0   queue 0.0ms  tx 0.3ms  prop 19.5ms
+d seq 16 attempt 0   queue 0.0ms  tx 2.3ms  prop 20.3ms
+a ack 16 attempt 0   queue 0.0ms  tx 0.3ms  prop 24.1ms
+d seq 17 attempt 0   queue 0.0ms  tx 2.3ms  prop 21.4ms
+a ack 17 attempt 0   queue 0.0ms  tx 0.3ms  prop 16.6ms
+d seq 18 attempt 0   queue 0.0ms  tx 2.3ms  prop 20.2ms
+a ack 18 attempt 0   queue 0.0ms  tx 0.3ms  prop 22.3ms
+d seq 19 attempt 0   queue 0.0ms  tx 2.3ms  prop 23.3ms
+a ack 19 attempt 0   queue 0.0ms  tx 0.3ms  prop 22.8ms
+d seq 20 attempt 0   queue 0.0ms  tx 1.3ms  prop 16.2ms
+a ack 20 attempt 0   queue 0.0ms  tx 0.3ms  prop 20.2ms

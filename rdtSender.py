@@ -1,4 +1,4 @@
-# Name: <your full name> (<your student number>), <partner> (<their number>)
+# Name: Israk Farhan (301412948), <partner> (<their number>)
 """The sending half of the protocol: Go-Back-N and Selective Repeat.
 
 Stop-and-wait is Go-Back-N with a window of one, so build task 1 in a way that
@@ -62,7 +62,26 @@ class Sender:
         Cancelling a timer is then an assignment. The value is config.RTO_INIT
         and it does not change; measuring the path is the bonus.
         """
-        raise NotImplementedError
+        self.sock = sock
+        self.channelAddr = channelAddr
+        self.protocol = protocol
+
+        # Shared sender window
+        self.buf = RdtBuffer(config.WINDOW)
+
+        # Protects sender state and retransmission timers
+        self.lock = threading.Lock()
+
+        # Retransmission deadline
+        self.deadline = None
+
+        # Receiver's advertised window
+        self.rcvWin = config.RCV_BUF
+
+        # Network thread and connection state
+        self.running = False
+        self.failed = None
+        self.thread = None
 
     def start(self):
         """Start the network thread.
@@ -79,7 +98,94 @@ class Sender:
 
         Do the socket call outside the buffer's Condition, never inside it.
         """
-        raise NotImplementedError
+        self.running = True
+        self.sock.settimeout(0.005)
+
+        def networkLoop():
+            while self.running:
+                data = None
+
+                try:
+                    data, _ = self.sock.recvfrom(65535)
+
+                except socket.timeout:
+                    pass
+
+                except OSError:
+                    break
+
+                with self.lock:
+
+                    # Process incoming acknowledgments.
+                    if data is not None:
+                        reason = RDTSegment.validate(data)
+
+                        if reason == "checksum":
+                            segment.traceCorrupt(-1)
+
+                        elif reason is not None:
+                            segment.traceDrop(-1, reason)
+
+                        else:
+                            ack = RDTSegment.unpack(data)
+
+                            with self.buf.cv:
+                                base = self.buf.base
+                                nextSeq = self.buf.next
+
+                            segment.traceRecv(
+                                ack, base, nextSeq, config.WINDOW
+                            )
+
+                            if (
+                                ack.isAck
+                                and not ack.isFin
+                                and base <= ack.ackNum < nextSeq
+                            ):
+                                self.buf.markAcked(ack.ackNum)
+
+                                if self.buf.outstanding() == 0:
+                                    self.deadline = None
+                                else:
+                                    self.deadline = (
+                                        time.monotonic() 
+                                        + config.RTO_INIT
+                                    )
+                    # Check whether the timer has expired.
+                    if (
+                        self.deadline is not None
+                        and time.monotonic() >= self.deadline
+                    ):
+                        with self.buf.cv:
+                            base = self.buf.base
+                            nextSeq = self.buf.next
+
+                        seg = self.buf.get(base)
+
+                        if seg is not None:
+                            segment.traceTimeout(
+                                seg.seqNum, base, nextSeq
+                            )
+
+                            self.sock.sendto(
+                                seg.pack(), self.channelAddr
+                            )
+
+                            segment.traceSend(
+                                seg, base, nextSeq, config.WINDOW
+                            )
+
+                            self.deadline = (time.monotonic() + config.RTO_INIT)
+
+                        else:
+                            self.deadline = None
+
+        self.thread = threading.Thread(
+            target=networkLoop, daemon=True
+        )
+
+        self.thread.start()
+
 
     def send(self, payload):
         """Hand one segment's worth of data to the protocol.
@@ -92,7 +198,36 @@ class Sender:
         reopen it, because there is nothing left to acknowledge. After
         config.PERSIST seconds, transmit anyway.
         """
-        raise NotImplementedError
+        if self.failed:
+            return False
+
+        with self.buf.cv:
+            seq = self.buf.next
+
+        seg = RDTSegment(
+            seqNum=seq,
+            flags=0,
+            payload=payload
+        )
+
+        # Wait until there is room in the sender window.
+        if not self.buf.putNext(seg):
+            return False
+
+        with self.lock:
+            with self.buf.cv:
+               base = self.buf.base
+               nextSeq = self.buf.next
+
+            self.sock.sendto(seg.pack(), self.channelAddr)
+
+            segment.traceSend(seg, base, nextSeq, config.WINDOW)
+
+            # Start the timer when no timer is running.
+            if self.deadline is None:
+                self.deadline = (time.monotonic() + config.RTO_INIT)
+
+        return True
 
     def close(self):
         """Wait for every segment to be acknowledged, then take the connection

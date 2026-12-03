@@ -1,0 +1,51 @@
+seed 32 read from segment.py
+Listening on port 51001 side sender
+Listening on port 51002 side receiver
+receiver registered from 127.0.0.1:64341
+d seq 0 attempt 0   queue 0.0ms  tx 2.3ms  prop 20.0ms
+a ack 0 attempt 0   queue 0.0ms  tx 0.3ms  prop 24.4ms
+d seq 1 attempt 0   CORRUPT  queue 0.0ms  tx 2.3ms  prop 35.2ms
+d seq 1 attempt 1   queue 0.0ms  tx 2.3ms  prop 34.5ms
+a ack 1 attempt 0   DUP  queue 0.0ms  tx 0.3ms  prop 35.2ms
+d seq 2 attempt 0   queue 0.0ms  tx 2.3ms  prop 30.4ms
+a ack 2 attempt 0   queue 0.0ms  tx 0.3ms  prop 27.2ms
+d seq 3 attempt 0   queue 0.0ms  tx 2.3ms  prop 31.2ms
+a ack 3 attempt 0   queue 0.0ms  tx 0.3ms  prop 39.3ms
+d seq 4 attempt 0   queue 0.0ms  tx 2.3ms  prop 31.2ms
+a ack 4 attempt 0   DROP policy
+d seq 4 attempt 1   DROP policy
+d seq 4 attempt 2   queue 0.0ms  tx 2.3ms  prop 22.3ms
+a ack 4 attempt 1   queue 0.0ms  tx 0.3ms  prop 19.3ms
+d seq 5 attempt 0   CORRUPT  queue 0.0ms  tx 2.3ms  prop 33.2ms
+d seq 5 attempt 1   queue 0.0ms  tx 2.3ms  prop 24.5ms
+a ack 5 attempt 0   queue 0.0ms  tx 0.3ms  prop 39.6ms
+d seq 6 attempt 0   DUP  queue 0.0ms  tx 2.3ms  prop 29.2ms
+a ack 6 attempt 0   queue 0.0ms  tx 0.3ms  prop 35.8ms
+a ack 6 attempt 1   CORRUPT  queue 0.2ms  tx 0.3ms  prop 25.8ms
+d seq 7 attempt 0   queue 0.0ms  tx 2.3ms  prop 27.6ms
+a ack 7 attempt 0   queue 0.0ms  tx 0.3ms  prop 41.2ms
+d seq 8 attempt 0   queue 0.0ms  tx 2.3ms  prop 29.8ms
+a ack 8 attempt 0   queue 0.0ms  tx 0.3ms  prop 43.2ms
+d seq 9 attempt 0   queue 0.0ms  tx 2.3ms  prop 33.5ms
+a ack 9 attempt 0   DUP  queue 0.0ms  tx 0.3ms  prop 23.4ms
+d seq 10 attempt 0   queue 0.0ms  tx 2.3ms  prop 39.7ms
+a ack 10 attempt 0   queue 0.0ms  tx 0.3ms  prop 34.8ms
+d seq 11 attempt 0   queue 0.0ms  tx 2.3ms  prop 42.8ms
+a ack 11 attempt 0   queue 0.0ms  tx 0.3ms  prop 27.4ms
+d seq 12 attempt 0   queue 0.0ms  tx 2.3ms  prop 20.4ms
+a ack 12 attempt 0   queue 0.0ms  tx 0.3ms  prop 44.0ms
+d seq 13 attempt 0   queue 0.0ms  tx 2.3ms  prop 28.9ms
+a ack 13 attempt 0   queue 0.0ms  tx 0.3ms  prop 26.2ms
+d seq 14 attempt 0   queue 0.0ms  tx 2.3ms  prop 37.1ms
+a ack 14 attempt 0   queue 0.0ms  tx 0.3ms  prop 30.8ms
+d seq 15 attempt 0   queue 0.0ms  tx 2.3ms  prop 18.1ms
+a ack 15 attempt 0   queue 0.0ms  tx 0.3ms  prop 28.7ms
+d seq 16 attempt 0   queue 0.0ms  tx 2.3ms  prop 29.7ms
+a ack 16 attempt 0   queue 0.0ms  tx 0.3ms  prop 26.5ms
+d seq 17 attempt 0   queue 0.0ms  tx 2.3ms  prop 21.0ms
+a ack 17 attempt 0   queue 0.0ms  tx 0.3ms  prop 33.4ms
+d seq 18 attempt 0   queue 0.0ms  tx 2.3ms  prop 24.5ms
+a ack 18 attempt 0   queue 0.0ms  tx 0.3ms  prop 19.6ms
+d seq 19 attempt 0   DUP  queue 0.0ms  tx 2.3ms  prop 18.7ms
+a ack 19 attempt 0   queue 0.0ms  tx 0.3ms  prop 16.9ms
+a ack 19 attempt 1   queue 0.2ms  tx 0.3ms  prop 34.9ms
