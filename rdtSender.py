@@ -142,15 +142,23 @@ class Sender:
                                 and not ack.isFin
                                 and base <= ack.ackNum < nextSeq
                             ):
-                                self.buf.markAcked(ack.ackNum)
+                                # Go-Back-N uses cumulative ACKs
+                                with self.buf.cv:
+                                    for index in range(
+                                        base, ack.ackNum + 1
+                                    ):
+                                        self.buf.markAcked(index)
 
-                                if self.buf.outstanding() == 0:
-                                    self.deadline = None
-                                else:
-                                    self.deadline = (
-                                        time.monotonic() 
-                                        + config.RTO_INIT
-                                    )
+                                    # Stop the timer if the window
+                                    # is empty; otherwise restart it.
+                                    if self.buf.outstanding() == 0:
+                                        self.deadline = None
+                                    else:
+                                        self.deadline = (
+                                            time.monotonic() 
+                                            + config.RTO_INIT
+                                        )
+
                     # Check whether the timer has expired.
                     if (
                         self.deadline is not None
@@ -160,26 +168,35 @@ class Sender:
                             base = self.buf.base
                             nextSeq = self.buf.next
 
-                        seg = self.buf.get(base)
+                        if base < nextSeq:
 
-                        if seg is not None:
-                            segment.traceTimeout(
-                                seg.seqNum, base, nextSeq
+                            # Record one timepout for the window
+                            segment.traceTimeout(base, base, nextSeq)
+
+                            # Go-Back-N retransmit every
+                            # outstanding segment in order
+                            for index in range(base, nextSeq):
+                                seg = self.buf.get(index)
+
+                                if seg is not None:
+                                    self.sock.sendto(
+                                        seg.pack(), self.channelAddr
+                                    )
+
+                                    segment.traceSend(
+                                        seg,
+                                        base, 
+                                        nextSeq, 
+                                        config.WINDOW
+                                    )
+                            # Restart the window timer
+                            self.deadline = (
+                                time.monotonic() 
+                                + config.RTO_INIT
                             )
-
-                            self.sock.sendto(
-                                seg.pack(), self.channelAddr
-                            )
-
-                            segment.traceSend(
-                                seg, base, nextSeq, config.WINDOW
-                            )
-
-                            self.deadline = (time.monotonic() + config.RTO_INIT)
-
                         else:
+                            # The window is empty, so stop the timer.
                             self.deadline = None
-
         self.thread = threading.Thread(
             target=networkLoop, daemon=True
         )
@@ -198,36 +215,62 @@ class Sender:
         reopen it, because there is nothing left to acknowledge. After
         config.PERSIST seconds, transmit anyway.
         """
-        if self.failed:
-            return False
+        while True:
+            with self.lock:
+                if self.failed:
+                    return False
 
-        with self.buf.cv:
-            seq = self.buf.next
+                with self.buf.cv:
+                    if self.buf.closed:
+                        return False
 
-        seg = RDTSegment(
-            seqNum=seq,
-            flags=0,
-            payload=payload
-        )
+                    seq = self.buf.next
 
-        # Wait until there is room in the sender window.
-        if not self.buf.putNext(seg):
-            return False
+                seg = RDTSegment(
+                    seqNum=seq,
+                    flags=0,
+                    payload=payload
+                )
 
-        with self.lock:
+                # Attemopt insertion without blocking
+                if self.buf.putNext(seg, timeout=0):
+
+                    with self.buf.cv:
+                        base = self.buf.base
+                        nextSeq = self.buf.next
+
+                    self.sock.sendto(
+                        seg.pack(), 
+                        self.channelAddr
+                    )
+
+                    segment.traceSend(
+                        seg,
+                        base,
+                        nextSeq,
+                        config.WINDOW
+                    )
+
+                    # Start the timer only if insactive
+                    if self.deadline is None:
+                        self.deadline = (
+                            time.monotonic() 
+                            + config.RTO_INIT
+                        )
+
+                    return True
+
             with self.buf.cv:
-               base = self.buf.base
-               nextSeq = self.buf.next
+                self.buf.cv.wait_for(
+                    lambda: 
+                    self.buf.next - self.buf.base
+                    < min(self.buf.size, self.buf.limit)
+                    or self.buf.closed
+                )
 
-            self.sock.sendto(seg.pack(), self.channelAddr)
-
-            segment.traceSend(seg, base, nextSeq, config.WINDOW)
-
-            # Start the timer when no timer is running.
-            if self.deadline is None:
-                self.deadline = (time.monotonic() + config.RTO_INIT)
-
-        return True
+                if self.buf.closed:
+                    return False
+              
 
     def close(self):
         """Wait for every segment to be acknowledged, then take the connection

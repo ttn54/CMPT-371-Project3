@@ -1,0 +1,172 @@
+t_ms=000000 seed=32 ev=SEND    seq=0 ack=-1 flags=0x0 len=100 base=0 next=1 win=4
+t_ms=000000 seed=32 ev=SEND    seq=1 ack=-1 flags=0x0 len=100 base=0 next=2 win=4
+t_ms=000000 seed=32 ev=SEND    seq=2 ack=-1 flags=0x0 len=100 base=0 next=3 win=4
+t_ms=000000 seed=32 ev=SEND    seq=3 ack=-1 flags=0x0 len=100 base=0 next=4 win=4
+t_ms=000066 seed=32 ev=RECV    seq=-1 ack=0 flags=0x1 len=0 base=0 next=4 win=4
+t_ms=000066 seed=32 ev=SEND    seq=4 ack=-1 flags=0x0 len=100 base=1 next=5 win=4
+t_ms=000081 seed=32 ev=RECV    seq=-1 ack=0 flags=0x1 len=0 base=1 next=5 win=4
+t_ms=000082 seed=32 ev=RECV    seq=-1 ack=0 flags=0x1 len=0 base=1 next=5 win=4
+t_ms=000144 seed=32 ev=RECV    seq=-1 ack=0 flags=0x1 len=0 base=1 next=5 win=4
+t_ms=000222 seed=32 ev=TIMEOUT seq=1 base=1 next=5
+t_ms=000222 seed=32 ev=SEND    seq=1 ack=-1 flags=0x0 len=100 base=1 next=5 win=4
+t_ms=000222 seed=32 ev=SEND    seq=2 ack=-1 flags=0x0 len=100 base=1 next=5 win=4
+t_ms=000222 seed=32 ev=SEND    seq=3 ack=-1 flags=0x0 len=100 base=1 next=5 win=4
+t_ms=000222 seed=32 ev=SEND    seq=4 ack=-1 flags=0x0 len=100 base=1 next=5 win=4
+t_ms=000300 seed=32 ev=RECV    seq=-1 ack=0 flags=0x1 len=0 base=1 next=5 win=4
+t_ms=000301 seed=32 ev=RECV    seq=-1 ack=0 flags=0x1 len=0 base=1 next=5 win=4
+t_ms=000317 seed=32 ev=RECV    seq=-1 ack=0 flags=0x1 len=0 base=1 next=5 win=4
+t_ms=000317 seed=32 ev=RECV    seq=-1 ack=1 flags=0x1 len=0 base=1 next=5 win=4
+t_ms=000317 seed=32 ev=SEND    seq=5 ack=-1 flags=0x0 len=100 base=2 next=6 win=4
+t_ms=000317 seed=32 ev=RECV    seq=-1 ack=1 flags=0x1 len=0 base=2 next=6 win=4
+t_ms=000474 seed=32 ev=TIMEOUT seq=2 base=2 next=6
+t_ms=000474 seed=32 ev=SEND    seq=2 ack=-1 flags=0x0 len=100 base=2 next=6 win=4
+t_ms=000474 seed=32 ev=SEND    seq=3 ack=-1 flags=0x0 len=100 base=2 next=6 win=4
+t_ms=000474 seed=32 ev=SEND    seq=4 ack=-1 flags=0x0 len=100 base=2 next=6 win=4
+t_ms=000474 seed=32 ev=SEND    seq=5 ack=-1 flags=0x0 len=100 base=2 next=6 win=4
+t_ms=000536 seed=32 ev=RECV    seq=-1 ack=2 flags=0x1 len=0 base=2 next=6 win=4
+t_ms=000536 seed=32 ev=SEND    seq=6 ack=-1 flags=0x0 len=100 base=3 next=7 win=4
+t_ms=000536 seed=32 ev=RECV    seq=-1 ack=2 flags=0x1 len=0 base=3 next=7 win=4
+t_ms=000568 seed=32 ev=RECV    seq=-1 ack=2 flags=0x1 len=0 base=3 next=7 win=4
+t_ms=000568 seed=32 ev=RECV    seq=-1 ack=3 flags=0x1 len=0 base=3 next=7 win=4
+t_ms=000568 seed=32 ev=SEND    seq=7 ack=-1 flags=0x0 len=100 base=4 next=8 win=4
+t_ms=000630 seed=32 ev=RECV    seq=-1 ack=3 flags=0x1 len=0 base=4 next=8 win=4
+t_ms=000630 seed=32 ev=RECV    seq=-1 ack=3 flags=0x1 len=0 base=4 next=8 win=4
+t_ms=000723 seed=32 ev=TIMEOUT seq=4 base=4 next=8
+t_ms=000724 seed=32 ev=SEND    seq=4 ack=-1 flags=0x0 len=100 base=4 next=8 win=4
+t_ms=000724 seed=32 ev=SEND    seq=5 ack=-1 flags=0x0 len=100 base=4 next=8 win=4
+t_ms=000724 seed=32 ev=SEND    seq=6 ack=-1 flags=0x0 len=100 base=4 next=8 win=4
+t_ms=000724 seed=32 ev=SEND    seq=7 ack=-1 flags=0x0 len=100 base=4 next=8 win=4
+t_ms=000801 seed=32 ev=RECV    seq=-1 ack=3 flags=0x1 len=0 base=4 next=8 win=4
+t_ms=000801 seed=32 ev=RECV    seq=-1 ack=3 flags=0x1 len=0 base=4 next=8 win=4
+t_ms=000880 seed=32 ev=TIMEOUT seq=4 base=4 next=8
+t_ms=000880 seed=32 ev=SEND    seq=4 ack=-1 flags=0x0 len=100 base=4 next=8 win=4
+t_ms=000880 seed=32 ev=SEND    seq=5 ack=-1 flags=0x0 len=100 base=4 next=8 win=4
+t_ms=000881 seed=32 ev=SEND    seq=6 ack=-1 flags=0x0 len=100 base=4 next=8 win=4
+t_ms=000881 seed=32 ev=SEND    seq=7 ack=-1 flags=0x0 len=100 base=4 next=8 win=4
+t_ms=000959 seed=32 ev=RECV    seq=-1 ack=4 flags=0x1 len=0 base=4 next=8 win=4
+t_ms=000959 seed=32 ev=SEND    seq=8 ack=-1 flags=0x0 len=100 base=5 next=9 win=4
+t_ms=000959 seed=32 ev=RECV    seq=-1 ack=4 flags=0x1 len=0 base=5 next=9 win=4
+t_ms=001037 seed=32 ev=RECV    seq=-1 ack=4 flags=0x1 len=0 base=5 next=9 win=4
+t_ms=001115 seed=32 ev=TIMEOUT seq=5 base=5 next=9
+t_ms=001115 seed=32 ev=SEND    seq=5 ack=-1 flags=0x0 len=100 base=5 next=9 win=4
+t_ms=001115 seed=32 ev=SEND    seq=6 ack=-1 flags=0x0 len=100 base=5 next=9 win=4
+t_ms=001115 seed=32 ev=SEND    seq=7 ack=-1 flags=0x0 len=100 base=5 next=9 win=4
+t_ms=001115 seed=32 ev=SEND    seq=8 ack=-1 flags=0x0 len=100 base=5 next=9 win=4
+t_ms=001192 seed=32 ev=RECV    seq=-1 ack=4 flags=0x1 len=0 base=5 next=9 win=4
+t_ms=001192 seed=32 ev=RECV    seq=-1 ack=5 flags=0x1 len=0 base=5 next=9 win=4
+t_ms=001192 seed=32 ev=SEND    seq=9 ack=-1 flags=0x0 len=100 base=6 next=10 win=4
+t_ms=001208 seed=32 ev=RECV    seq=-1 ack=5 flags=0x1 len=0 base=6 next=10 win=4
+t_ms=001208 seed=32 ev=RECV    seq=-1 ack=5 flags=0x1 len=0 base=6 next=10 win=4
+t_ms=001208 seed=32 ev=CORRUPT seq=-1
+t_ms=001350 seed=32 ev=TIMEOUT seq=6 base=6 next=10
+t_ms=001350 seed=32 ev=SEND    seq=6 ack=-1 flags=0x0 len=100 base=6 next=10 win=4
+t_ms=001350 seed=32 ev=SEND    seq=7 ack=-1 flags=0x0 len=100 base=6 next=10 win=4
+t_ms=001350 seed=32 ev=SEND    seq=8 ack=-1 flags=0x0 len=100 base=6 next=10 win=4
+t_ms=001351 seed=32 ev=SEND    seq=9 ack=-1 flags=0x0 len=100 base=6 next=10 win=4
+t_ms=001414 seed=32 ev=RECV    seq=-1 ack=6 flags=0x1 len=0 base=6 next=10 win=4
+t_ms=001414 seed=32 ev=SEND    seq=10 ack=-1 flags=0x0 len=100 base=7 next=11 win=4
+t_ms=001414 seed=32 ev=RECV    seq=-1 ack=6 flags=0x1 len=0 base=7 next=11 win=4
+t_ms=001414 seed=32 ev=CORRUPT seq=-1
+t_ms=001429 seed=32 ev=RECV    seq=-1 ack=6 flags=0x1 len=0 base=7 next=11 win=4
+t_ms=001460 seed=32 ev=RECV    seq=-1 ack=7 flags=0x1 len=0 base=7 next=11 win=4
+t_ms=001460 seed=32 ev=SEND    seq=11 ack=-1 flags=0x0 len=100 base=8 next=12 win=4
+t_ms=001460 seed=32 ev=RECV    seq=-1 ack=7 flags=0x1 len=0 base=8 next=12 win=4
+t_ms=001460 seed=32 ev=RECV    seq=-1 ack=7 flags=0x1 len=0 base=8 next=12 win=4
+t_ms=001538 seed=32 ev=RECV    seq=-1 ack=7 flags=0x1 len=0 base=8 next=12 win=4
+t_ms=001615 seed=32 ev=TIMEOUT seq=8 base=8 next=12
+t_ms=001615 seed=32 ev=SEND    seq=8 ack=-1 flags=0x0 len=100 base=8 next=12 win=4
+t_ms=001615 seed=32 ev=SEND    seq=9 ack=-1 flags=0x0 len=100 base=8 next=12 win=4
+t_ms=001615 seed=32 ev=SEND    seq=10 ack=-1 flags=0x0 len=100 base=8 next=12 win=4
+t_ms=001616 seed=32 ev=SEND    seq=11 ack=-1 flags=0x0 len=100 base=8 next=12 win=4
+t_ms=001693 seed=32 ev=RECV    seq=-1 ack=7 flags=0x1 len=0 base=8 next=12 win=4
+t_ms=001693 seed=32 ev=RECV    seq=-1 ack=8 flags=0x1 len=0 base=8 next=12 win=4
+t_ms=001693 seed=32 ev=SEND    seq=12 ack=-1 flags=0x0 len=100 base=9 next=13 win=4
+t_ms=001693 seed=32 ev=RECV    seq=-1 ack=8 flags=0x1 len=0 base=9 next=13 win=4
+t_ms=001694 seed=32 ev=RECV    seq=-1 ack=7 flags=0x1 len=0 base=9 next=13 win=4
+t_ms=001755 seed=32 ev=RECV    seq=-1 ack=8 flags=0x1 len=0 base=9 next=13 win=4
+t_ms=001755 seed=32 ev=RECV    seq=-1 ack=8 flags=0x1 len=0 base=9 next=13 win=4
+t_ms=001847 seed=32 ev=TIMEOUT seq=9 base=9 next=13
+t_ms=001848 seed=32 ev=SEND    seq=9 ack=-1 flags=0x0 len=100 base=9 next=13 win=4
+t_ms=001848 seed=32 ev=SEND    seq=10 ack=-1 flags=0x0 len=100 base=9 next=13 win=4
+t_ms=001848 seed=32 ev=SEND    seq=11 ack=-1 flags=0x0 len=100 base=9 next=13 win=4
+t_ms=001848 seed=32 ev=SEND    seq=12 ack=-1 flags=0x0 len=100 base=9 next=13 win=4
+t_ms=001928 seed=32 ev=RECV    seq=-1 ack=8 flags=0x1 len=0 base=9 next=13 win=4
+t_ms=002005 seed=32 ev=TIMEOUT seq=9 base=9 next=13
+t_ms=002006 seed=32 ev=SEND    seq=9 ack=-1 flags=0x0 len=100 base=9 next=13 win=4
+t_ms=002006 seed=32 ev=SEND    seq=10 ack=-1 flags=0x0 len=100 base=9 next=13 win=4
+t_ms=002006 seed=32 ev=SEND    seq=11 ack=-1 flags=0x0 len=100 base=9 next=13 win=4
+t_ms=002006 seed=32 ev=SEND    seq=12 ack=-1 flags=0x0 len=100 base=9 next=13 win=4
+t_ms=002067 seed=32 ev=RECV    seq=-1 ack=9 flags=0x1 len=0 base=9 next=13 win=4
+t_ms=002067 seed=32 ev=SEND    seq=13 ack=-1 flags=0x0 len=100 base=10 next=14 win=4
+t_ms=002067 seed=32 ev=RECV    seq=-1 ack=9 flags=0x1 len=0 base=10 next=14 win=4
+t_ms=002082 seed=32 ev=RECV    seq=-1 ack=9 flags=0x1 len=0 base=10 next=14 win=4
+t_ms=002114 seed=32 ev=RECV    seq=-1 ack=10 flags=0x1 len=0 base=10 next=14 win=4
+t_ms=002114 seed=32 ev=SEND    seq=14 ack=-1 flags=0x0 len=100 base=11 next=15 win=4
+t_ms=002144 seed=32 ev=RECV    seq=-1 ack=10 flags=0x1 len=0 base=11 next=15 win=4
+t_ms=002144 seed=32 ev=RECV    seq=-1 ack=10 flags=0x1 len=0 base=11 next=15 win=4
+t_ms=002191 seed=32 ev=RECV    seq=-1 ack=10 flags=0x1 len=0 base=11 next=15 win=4
+t_ms=002191 seed=32 ev=RECV    seq=-1 ack=10 flags=0x1 len=0 base=11 next=15 win=4
+t_ms=002270 seed=32 ev=TIMEOUT seq=11 base=11 next=15
+t_ms=002270 seed=32 ev=SEND    seq=11 ack=-1 flags=0x0 len=100 base=11 next=15 win=4
+t_ms=002270 seed=32 ev=SEND    seq=12 ack=-1 flags=0x0 len=100 base=11 next=15 win=4
+t_ms=002270 seed=32 ev=SEND    seq=13 ack=-1 flags=0x0 len=100 base=11 next=15 win=4
+t_ms=002270 seed=32 ev=SEND    seq=14 ack=-1 flags=0x0 len=100 base=11 next=15 win=4
+t_ms=002334 seed=32 ev=RECV    seq=-1 ack=10 flags=0x1 len=0 base=11 next=15 win=4
+t_ms=002349 seed=32 ev=RECV    seq=-1 ack=10 flags=0x1 len=0 base=11 next=15 win=4
+t_ms=002349 seed=32 ev=RECV    seq=-1 ack=11 flags=0x1 len=0 base=11 next=15 win=4
+t_ms=002349 seed=32 ev=SEND    seq=15 ack=-1 flags=0x0 len=100 base=12 next=16 win=4
+t_ms=002364 seed=32 ev=RECV    seq=-1 ack=10 flags=0x1 len=0 base=12 next=16 win=4
+t_ms=002410 seed=32 ev=RECV    seq=-1 ack=11 flags=0x1 len=0 base=12 next=16 win=4
+t_ms=002505 seed=32 ev=TIMEOUT seq=12 base=12 next=16
+t_ms=002505 seed=32 ev=SEND    seq=12 ack=-1 flags=0x0 len=100 base=12 next=16 win=4
+t_ms=002505 seed=32 ev=SEND    seq=13 ack=-1 flags=0x0 len=100 base=12 next=16 win=4
+t_ms=002505 seed=32 ev=SEND    seq=14 ack=-1 flags=0x0 len=100 base=12 next=16 win=4
+t_ms=002505 seed=32 ev=SEND    seq=15 ack=-1 flags=0x0 len=100 base=12 next=16 win=4
+t_ms=002582 seed=32 ev=RECV    seq=-1 ack=11 flags=0x1 len=0 base=12 next=16 win=4
+t_ms=002598 seed=32 ev=RECV    seq=-1 ack=11 flags=0x1 len=0 base=12 next=16 win=4
+t_ms=002613 seed=32 ev=RECV    seq=-1 ack=11 flags=0x1 len=0 base=12 next=16 win=4
+t_ms=002613 seed=32 ev=RECV    seq=-1 ack=11 flags=0x1 len=0 base=12 next=16 win=4
+t_ms=002660 seed=32 ev=TIMEOUT seq=12 base=12 next=16
+t_ms=002660 seed=32 ev=SEND    seq=12 ack=-1 flags=0x0 len=100 base=12 next=16 win=4
+t_ms=002660 seed=32 ev=SEND    seq=13 ack=-1 flags=0x0 len=100 base=12 next=16 win=4
+t_ms=002660 seed=32 ev=SEND    seq=14 ack=-1 flags=0x0 len=100 base=12 next=16 win=4
+t_ms=002661 seed=32 ev=SEND    seq=15 ack=-1 flags=0x0 len=100 base=12 next=16 win=4
+t_ms=002738 seed=32 ev=RECV    seq=-1 ack=13 flags=0x1 len=0 base=12 next=16 win=4
+t_ms=002738 seed=32 ev=SEND    seq=16 ack=-1 flags=0x0 len=100 base=14 next=17 win=4
+t_ms=002738 seed=32 ev=SEND    seq=17 ack=-1 flags=0x0 len=100 base=14 next=18 win=4
+t_ms=002738 seed=32 ev=RECV    seq=-1 ack=12 flags=0x1 len=0 base=14 next=18 win=4
+t_ms=002753 seed=32 ev=RECV    seq=-1 ack=13 flags=0x1 len=0 base=14 next=18 win=4
+t_ms=002753 seed=32 ev=RECV    seq=-1 ack=13 flags=0x1 len=0 base=14 next=18 win=4
+t_ms=002800 seed=32 ev=RECV    seq=-1 ack=13 flags=0x1 len=0 base=14 next=18 win=4
+t_ms=002894 seed=32 ev=TIMEOUT seq=14 base=14 next=18
+t_ms=002895 seed=32 ev=SEND    seq=14 ack=-1 flags=0x0 len=100 base=14 next=18 win=4
+t_ms=002895 seed=32 ev=SEND    seq=15 ack=-1 flags=0x0 len=100 base=14 next=18 win=4
+t_ms=002895 seed=32 ev=SEND    seq=16 ack=-1 flags=0x0 len=100 base=14 next=18 win=4
+t_ms=002895 seed=32 ev=SEND    seq=17 ack=-1 flags=0x0 len=100 base=14 next=18 win=4
+t_ms=002972 seed=32 ev=RECV    seq=-1 ack=13 flags=0x1 len=0 base=14 next=18 win=4
+t_ms=002987 seed=32 ev=RECV    seq=-1 ack=14 flags=0x1 len=0 base=14 next=18 win=4
+t_ms=002988 seed=32 ev=SEND    seq=18 ack=-1 flags=0x0 len=100 base=15 next=19 win=4
+t_ms=002988 seed=32 ev=RECV    seq=-1 ack=15 flags=0x1 len=0 base=15 next=19 win=4
+t_ms=002988 seed=32 ev=SEND    seq=19 ack=-1 flags=0x0 len=100 base=16 next=20 win=4
+t_ms=003049 seed=32 ev=RECV    seq=-1 ack=15 flags=0x1 len=0 base=16 next=20 win=4
+t_ms=003065 seed=32 ev=RECV    seq=-1 ack=15 flags=0x1 len=0 base=16 next=20 win=4
+t_ms=003144 seed=32 ev=TIMEOUT seq=16 base=16 next=20
+t_ms=003144 seed=32 ev=SEND    seq=16 ack=-1 flags=0x0 len=100 base=16 next=20 win=4
+t_ms=003144 seed=32 ev=SEND    seq=17 ack=-1 flags=0x0 len=100 base=16 next=20 win=4
+t_ms=003144 seed=32 ev=SEND    seq=18 ack=-1 flags=0x0 len=100 base=16 next=20 win=4
+t_ms=003144 seed=32 ev=SEND    seq=19 ack=-1 flags=0x0 len=100 base=16 next=20 win=4
+t_ms=003206 seed=32 ev=RECV    seq=-1 ack=16 flags=0x1 len=0 base=16 next=20 win=4
+t_ms=003206 seed=32 ev=RECV    seq=-1 ack=16 flags=0x1 len=0 base=17 next=20 win=4
+t_ms=003237 seed=32 ev=RECV    seq=-1 ack=17 flags=0x1 len=0 base=17 next=20 win=4
+t_ms=003253 seed=32 ev=RECV    seq=-1 ack=17 flags=0x1 len=0 base=18 next=20 win=4
+t_ms=003253 seed=32 ev=RECV    seq=-1 ack=17 flags=0x1 len=0 base=18 next=20 win=4
+t_ms=003391 seed=32 ev=TIMEOUT seq=18 base=18 next=20
+t_ms=003392 seed=32 ev=SEND    seq=18 ack=-1 flags=0x0 len=100 base=18 next=20 win=4
+t_ms=003392 seed=32 ev=SEND    seq=19 ack=-1 flags=0x0 len=100 base=18 next=20 win=4
+t_ms=003470 seed=32 ev=RECV    seq=-1 ack=17 flags=0x1 len=0 base=18 next=20 win=4
+t_ms=003470 seed=32 ev=RECV    seq=-1 ack=17 flags=0x1 len=0 base=18 next=20 win=4
+t_ms=003548 seed=32 ev=TIMEOUT seq=18 base=18 next=20
+t_ms=003548 seed=32 ev=SEND    seq=18 ack=-1 flags=0x0 len=100 base=18 next=20 win=4
+t_ms=003548 seed=32 ev=SEND    seq=19 ack=-1 flags=0x0 len=100 base=18 next=20 win=4
+t_ms=003611 seed=32 ev=RECV    seq=-1 ack=18 flags=0x1 len=0 base=18 next=20 win=4
+t_ms=003627 seed=32 ev=RECV    seq=-1 ack=19 flags=0x1 len=0 base=19 next=20 win=4

@@ -1,0 +1,6 @@
+seed 32 read from segment.py
+channel.py cannot listen on port 51001: Only one usage of each socket address (protocol/network address/port) is normally permitted.
+Another channel of yours may still be running, or somebody else on this machine holds it.
+Pick another pair and pass it to all three programs, for example:
+    python3 channel.py --ports 51101,51102 --profile hostile
+then give rdtSender.py --channel 51101 and rdtReceiver.py --channel 51102.

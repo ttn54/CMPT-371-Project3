@@ -122,13 +122,8 @@ class Receiver:
                     self.buf.putNext(seg)
 
                 else:
-                    # Discard duplicate or out-of-order data.
-                    reason = (
-                        "dup" if seg.seqNum < rcvBase 
-                        else "window"
-                    )
-
-                    segment.traceDrop(seg.seqNum, reason)
+                    # Discard data outside the GBN receive window
+                    segment.traceDrop(seg.seqNum, "window")
 
                 # Acknowledge the last in-order segment.
                 rcvBase = self.buf.firstEmpty()
