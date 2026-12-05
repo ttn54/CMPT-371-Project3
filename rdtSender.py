@@ -72,8 +72,8 @@ class Sender:
         # Lock ordering: always acquire self.lock before self.buf.cv, and never
         # perform socket I/O while holding self.buf.cv.
         #   self.buf.cv -> slots, base, next, limit, closed (owned by RdtBuffer)
-        #   self.lock   -> deadline, retries, rcvWin, running, failed
-        #                  (self.stateCv shares self.lock)
+        #   self.lock   -> deadline, retries, rcvWin, finSeg, finAcked, running,
+        #                  failed (self.stateCv shares self.lock)
         self.lock = threading.Lock()
         self.stateCv = threading.Condition(self.lock)
 
@@ -85,6 +85,10 @@ class Sender:
         # Receiver's advertised window (in segments); cap effective buffer limit
         self.rcvWin = config.RCV_BUF
         self.buf.setLimit(self._effWin())
+
+        # Graceful teardown state (Task 4)
+        self.finSeg = None
+        self.finAcked = False
 
         # Network thread and connection state
         self.running = False
@@ -177,15 +181,33 @@ class Sender:
 
                             # Update flow-control window on valid non-stale ACKs
                             # before traceRecv so the trace reflects the new win.
-                            if ack.isAck and not ack.isFin and ack.ackNum >= base - 1:
-                                self.rcvWin = ack.rcvWin
-                                self.buf.setLimit(self._effWin())
+                            if ack.isAck:
+                                if (
+                                    (
+                                        ack.isFin
+                                        and self.finSeg is not None
+                                        and ack.ackNum == self.finSeg.seqNum
+                                    )
+                                    or (not ack.isFin and ack.ackNum >= base - 1)
+                                ):
+                                    self.rcvWin = ack.rcvWin
+                                    self.buf.setLimit(self._effWin())
 
                             segment.traceRecv(
                                 ack, base, nextSeq, self._effWin()
                             )
 
-                            if (
+                            if ack.isAck and ack.isFin:
+                                if (
+                                    self.finSeg is not None
+                                    and ack.ackNum == self.finSeg.seqNum
+                                ):
+                                    self.finAcked = True
+                                    self.deadline = None
+                                    self.retries = 0
+                                    self.stateCv.notify_all()
+
+                            elif (
                                 ack.isAck
                                 and not ack.isFin
                                 and base <= ack.ackNum < nextSeq
@@ -232,7 +254,34 @@ class Sender:
                             base = self.buf.base
                             nextSeq = self.buf.next
 
-                        if base < nextSeq:
+                        if self.finSeg is not None and not self.finAcked:
+                            if self.retries >= self.maxRetries:
+                                self._failLocked(
+                                    "FIN retransmission limit exceeded"
+                                )
+                            else:
+                                self.retries += 1
+                                segment.traceTimeout(
+                                    self.finSeg.seqNum, base, nextSeq
+                                )
+                                try:
+                                    self.sock.sendto(
+                                        self.finSeg.pack(), self.channelAddr
+                                    )
+                                except OSError:
+                                    self._failLocked("socket closed during FIN")
+                                else:
+                                    segment.traceSend(
+                                        self.finSeg,
+                                        base,
+                                        nextSeq,
+                                        self._effWin()
+                                    )
+                                    self.deadline = (
+                                        time.monotonic() + config.RTO_INIT
+                                    )
+
+                        elif base < nextSeq:
                             if self.retries >= self.maxRetries:
                                 self._failLocked(
                                     "retransmission limit exceeded"
@@ -275,7 +324,7 @@ class Sender:
                                         + config.RTO_INIT
                                     )
                         else:
-                            # Nothing outstanding; stop timer.
+                            # Nothing outstanding and no pending FIN; stop timer.
                             self.deadline = None
         self.thread = threading.Thread(
             target=networkLoop, daemon=True
@@ -363,7 +412,46 @@ class Sender:
         has been acknowledged. Return False if the connection could not be
         closed. Must return within a bounded time in either case.
         """
-        raise NotImplementedError
+        # Wait until every admitted data segment is acknowledged, or until
+        # failure closes the buffer.
+        with self.buf.cv:
+            self.buf.cv.wait_for(
+                lambda: self.buf.outstanding() == 0 or self.buf.closed
+            )
+
+        with self.lock:
+            if self.failed is not None:
+                self.running = False
+                ok = False
+            else:
+                with self.buf.cv:
+                    base = self.buf.base
+                    nextSeq = self.buf.next
+
+                self.finSeg = RDTSegment(
+                    seqNum=nextSeq,
+                    flags=segment.FLAG_FIN
+                )
+                self.finAcked = False
+                self.retries = 0
+
+                self.sock.sendto(self.finSeg.pack(), self.channelAddr)
+                segment.traceSend(
+                    self.finSeg, base, nextSeq, self._effWin()
+                )
+                self.deadline = time.monotonic() + config.RTO_INIT
+
+                self.stateCv.wait_for(
+                    lambda: self.finAcked or self.failed is not None
+                )
+
+                ok = self.finAcked and self.failed is None
+                self.running = False
+
+        if self.thread is not None and self.thread.is_alive():
+            self.thread.join(timeout=1.0)
+
+        return ok
 
 
 # ============================================================================
