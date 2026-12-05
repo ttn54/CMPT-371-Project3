@@ -105,40 +105,44 @@ class Receiver:
 
                 seg = RDTSegment.unpack(data)
 
-                rcvBase = self.buf.firstEmpty()
+                with self.buf.cv:
+                    base = self.buf.base
+                    rcvBase = self.buf.firstEmpty()
+                    free = self.buf.freeSlots()
 
-                segment.traceRecv(
-                    seg,
-                    self.buf.base,
-                    rcvBase,
-                    self.buf.freeSlots(),
-                )
+                segment.traceRecv(seg, base, rcvBase, free)
 
                 if seg.flags != 0:
                     continue
 
-                # Accept only the next expected segment.
+                # Accept only the next expected segment, and never block the
+                # network thread when the receive buffer is full.
                 if seg.seqNum == rcvBase:
-                    self.buf.putNext(seg)
-
+                    if not self.buf.putNext(seg, timeout=0):
+                        # Buffer is full: discard rather than deliver, then
+                        # re-acknowledge so the sender learns rcvWin.
+                        segment.traceDrop(seg.seqNum, "window")
                 else:
-                    # Discard data outside the GBN receive window
+                    # Discard data outside the GBN receive window.
                     segment.traceDrop(seg.seqNum, "window")
 
-                # Acknowledge the last in-order segment.
-                rcvBase = self.buf.firstEmpty()
+                # Acknowledge the last in-order segment with current free space.
+                with self.buf.cv:
+                    base = self.buf.base
+                    rcvBase = self.buf.firstEmpty()
+                    free = self.buf.freeSlots()
 
                 if rcvBase > 0:
                     ack = RDTSegment(
                         ackNum=rcvBase - 1,
                         flags=segment.FLAG_ACK,
-                        rcvWin=self.buf.freeSlots()
+                        rcvWin=free
                     )
 
                     self.sock.sendto(ack.pack(), self.channelAddr)
                     segment.traceSend(
-                        ack, 
-                        self.buf.base, 
+                        ack,
+                        base,
                         rcvBase,
                         ack.rcvWin
                     )
