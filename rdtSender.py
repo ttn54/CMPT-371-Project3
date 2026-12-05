@@ -69,19 +69,43 @@ class Sender:
         # Shared sender window
         self.buf = RdtBuffer(config.WINDOW)
 
-        # Protects sender state and retransmission timers
+        # Lock ordering: always acquire self.lock before self.buf.cv, and never
+        # perform socket I/O while holding self.buf.cv.
+        #   self.buf.cv -> slots, base, next, limit, closed (owned by RdtBuffer)
+        #   self.lock   -> deadline, rcvWin, running, failed
         self.lock = threading.Lock()
 
         # Retransmission deadline
         self.deadline = None
 
-        # Receiver's advertised window
+        # Receiver's advertised window (in segments); cap effective buffer limit
         self.rcvWin = config.RCV_BUF
+        self.buf.setLimit(self._effWin())
 
         # Network thread and connection state
         self.running = False
         self.failed = None
         self.thread = None
+
+    def _effWin(self):
+        """Current effective window in segments: WINDOW capped by rcvWin."""
+        return min(self.buf.size, self.rcvWin)
+
+    def _transmitNew(self, seg):
+        """Send an already-admitted data segment, trace it, and arm the timer.
+
+        Must be called with self.lock held and self.buf.cv NOT held.
+        """
+        with self.buf.cv:
+            base = self.buf.base
+            nextSeq = self.buf.next
+
+        self.sock.sendto(seg.pack(), self.channelAddr)
+        segment.traceSend(seg, base, nextSeq, self._effWin())
+
+        # Start the timer only if inactive.
+        if self.deadline is None:
+            self.deadline = time.monotonic() + config.RTO_INIT
 
     def start(self):
         """Start the network thread.
@@ -133,8 +157,14 @@ class Sender:
                                 base = self.buf.base
                                 nextSeq = self.buf.next
 
+                            # Update flow-control window on valid non-stale ACKs
+                            # before traceRecv so the trace reflects the new win.
+                            if ack.isAck and not ack.isFin and ack.ackNum >= base - 1:
+                                self.rcvWin = ack.rcvWin
+                                self.buf.setLimit(self._effWin())
+
                             segment.traceRecv(
-                                ack, base, nextSeq, config.WINDOW
+                                ack, base, nextSeq, self._effWin()
                             )
 
                             if (
@@ -170,11 +200,12 @@ class Sender:
 
                         if base < nextSeq:
 
-                            # Record one timepout for the window
+                            # Record one timeout for the window.
                             segment.traceTimeout(base, base, nextSeq)
 
-                            # Go-Back-N retransmit every
-                            # outstanding segment in order
+                            # Go-Back-N: retransmit every outstanding
+                            # segment in order.
+                            effWin = self._effWin()
                             for index in range(base, nextSeq):
                                 seg = self.buf.get(index)
 
@@ -185,13 +216,13 @@ class Sender:
 
                                     segment.traceSend(
                                         seg,
-                                        base, 
-                                        nextSeq, 
-                                        config.WINDOW
+                                        base,
+                                        nextSeq,
+                                        effWin
                                     )
-                            # Restart the window timer
+                            # Restart the window timer.
                             self.deadline = (
-                                time.monotonic() 
+                                time.monotonic()
                                 + config.RTO_INIT
                             )
                         else:
@@ -232,32 +263,9 @@ class Sender:
                     payload=payload
                 )
 
-                # Attemopt insertion without blocking
+                # Attempt insertion without blocking.
                 if self.buf.putNext(seg, timeout=0):
-
-                    with self.buf.cv:
-                        base = self.buf.base
-                        nextSeq = self.buf.next
-
-                    self.sock.sendto(
-                        seg.pack(), 
-                        self.channelAddr
-                    )
-
-                    segment.traceSend(
-                        seg,
-                        base,
-                        nextSeq,
-                        config.WINDOW
-                    )
-
-                    # Start the timer only if insactive
-                    if self.deadline is None:
-                        self.deadline = (
-                            time.monotonic() 
-                            + config.RTO_INIT
-                        )
-
+                    self._transmitNew(seg)
                     return True
 
             with self.buf.cv:
