@@ -57,9 +57,29 @@ class Receiver:
         # Shared receive buffer
         self.buf = RdtBuffer(config.RCV_BUF)
 
+        # Lock ordering: always acquire self.lock before self.buf.cv, and never
+        # perform socket I/O while holding self.buf.cv.
+        #   self.buf.cv -> slots, base, next, limit, closed (owned by RdtBuffer)
+        #   self.lock   -> finReceived, finSeq, lingerDeadline, running
+        self.lock = threading.Lock()
+
+        # Graceful teardown state (Task 4)
+        self.finReceived = False
+        self.finSeq = None
+        self.lingerDeadline = None
+
         # Network thread and connection state.
         self.running = False
         self.thread = None
+
+    def _timeWait(self):
+        """TIME_WAIT duration in seconds after sending FIN|ACK.
+
+        Uses 8 * RTO_INIT (1.2 s at the default 0.15 s RTO), clamped to
+        [0.3, 2.0] seconds so the receiver survives multiple consecutive lost
+        FIN/FIN|ACK attempts on hostile profiles while still exiting promptly.
+        """
+        return min(2.0, max(0.3, 8 * config.RTO_INIT))
 
     def start(self):
         """Start the network thread.
@@ -82,10 +102,16 @@ class Receiver:
 
         def networkLoop():
             while self.running:
-                
+                with self.lock:
+                    deadline = self.lingerDeadline
+                if deadline is not None and time.monotonic() >= deadline:
+                    with self.lock:
+                        self.running = False
+                    break
+
                 try:
                     data, _ = self.sock.recvfrom(65535)
-                
+
                 except socket.timeout:
                     continue
 
@@ -112,7 +138,86 @@ class Receiver:
 
                 segment.traceRecv(seg, base, rcvBase, free)
 
+                # Handle FIN segments (Task 4: graceful teardown).
+                if seg.isFin and not seg.isAck:
+                    sendFinAck = False
+                    finAckNum = None
+                    alreadyFin = False
+
+                    with self.lock:
+                        if self.finReceived:
+                            alreadyFin = True
+                            if seg.seqNum == self.finSeq:
+                                # Sender did not receive our previous FIN|ACK;
+                                # re-send it and refresh the TIME_WAIT window.
+                                self.lingerDeadline = (
+                                    time.monotonic() + self._timeWait()
+                                )
+                                sendFinAck = True
+                                finAckNum = self.finSeq
+                        elif seg.seqNum == rcvBase:
+                            self.finReceived = True
+                            self.finSeq = seg.seqNum
+                            self.lingerDeadline = (
+                                time.monotonic() + self._timeWait()
+                            )
+                            self.buf.close()
+                            sendFinAck = True
+                            finAckNum = self.finSeq
+
+                    if sendFinAck:
+                        with self.buf.cv:
+                            base = self.buf.base
+                            rcvBase = self.buf.firstEmpty()
+                            free = self.buf.freeSlots()
+
+                        finAck = RDTSegment(
+                            ackNum=finAckNum,
+                            flags=segment.FLAG_FIN | segment.FLAG_ACK,
+                            rcvWin=free
+                        )
+                        try:
+                            self.sock.sendto(finAck.pack(), self.channelAddr)
+                        except OSError:
+                            break
+                        segment.traceSend(
+                            finAck,
+                            base,
+                            rcvBase,
+                            finAck.rcvWin
+                        )
+                    else:
+                        segment.traceDrop(seg.seqNum, "window")
+                        if not alreadyFin and rcvBase > 0:
+                            with self.buf.cv:
+                                base = self.buf.base
+                                rcvBase = self.buf.firstEmpty()
+                                free = self.buf.freeSlots()
+                            ack = RDTSegment(
+                                ackNum=rcvBase - 1,
+                                flags=segment.FLAG_ACK,
+                                rcvWin=free
+                            )
+                            try:
+                                self.sock.sendto(ack.pack(), self.channelAddr)
+                            except OSError:
+                                break
+                            segment.traceSend(
+                                ack,
+                                base,
+                                rcvBase,
+                                ack.rcvWin
+                            )
+                    continue
+
                 if seg.flags != 0:
+                    continue
+
+                # Deliver nothing further after FIN has been accepted.
+                with self.lock:
+                    alreadyFin = self.finReceived
+                if alreadyFin:
+                    segment.traceDrop(seg.seqNum, "window")
                     continue
 
                 # Accept only the next expected segment, and never block the
@@ -139,7 +244,10 @@ class Receiver:
                         rcvWin=free
                     )
 
-                    self.sock.sendto(ack.pack(), self.channelAddr)
+                    try:
+                        self.sock.sendto(ack.pack(), self.channelAddr)
+                    except OSError:
+                        break
                     segment.traceSend(
                         ack,
                         base,
@@ -180,7 +288,16 @@ class Receiver:
         left to answer. Wait a bounded time, answer any further FIN, and only
         then return.
         """
-        raise NotImplementedError
+        with self.lock:
+            clean = self.finReceived
+            if not clean:
+                self.running = False
+
+        if self.thread is not None and self.thread.is_alive():
+            self.thread.join()
+
+        with self.lock:
+            return self.finReceived
 
 
 # ============================================================================
