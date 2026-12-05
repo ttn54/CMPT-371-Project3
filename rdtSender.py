@@ -179,15 +179,28 @@ class Sender:
                                     ):
                                         self.buf.markAcked(index)
 
-                                    # Stop the timer if the window
-                                    # is empty; otherwise restart it.
+                                    # Stop the timer if the window is empty;
+                                    # otherwise restart it.
                                     if self.buf.outstanding() == 0:
                                         self.deadline = None
                                     else:
                                         self.deadline = (
-                                            time.monotonic() 
+                                            time.monotonic()
                                             + config.RTO_INIT
                                         )
+
+                            elif (
+                                ack.isAck
+                                and not ack.isFin
+                                and ack.ackNum == base - 1
+                                and self.rcvWin == 0
+                                and self.buf.outstanding() > 0
+                            ):
+                                # Receiver is alive but still advertising a
+                                # closed window: wait PERSIST before probing again.
+                                self.deadline = (
+                                    time.monotonic() + config.PERSIST
+                                )
 
                     # Check whether the timer has expired.
                     if (
@@ -268,16 +281,44 @@ class Sender:
                     self._transmitNew(seg)
                     return True
 
+            # Release self.lock before waiting so the network thread can run.
             with self.buf.cv:
-                self.buf.cv.wait_for(
-                    lambda: 
-                    self.buf.next - self.buf.base
-                    < min(self.buf.size, self.buf.limit)
-                    or self.buf.closed
+                room = self.buf.cv.wait_for(
+                    lambda: (
+                        self.buf.next - self.buf.base
+                        < min(self.buf.size, self.buf.limit)
+                    ) or self.buf.closed,
+                    timeout=config.PERSIST
                 )
 
                 if self.buf.closed:
                     return False
+
+            if not room:
+                # Persist timer fired: if the window is closed and nothing is
+                # outstanding, force one zero-window probe segment through.
+                with self.lock:
+                    if self.failed:
+                        return False
+
+                    with self.buf.cv:
+                        if self.buf.closed:
+                            return False
+                        seq = self.buf.next
+                        shouldProbe = (
+                            min(self.buf.size, self.buf.limit) == 0
+                            and self.buf.outstanding() == 0
+                        )
+
+                    if shouldProbe:
+                        seg = RDTSegment(
+                            seqNum=seq,
+                            flags=0,
+                            payload=payload
+                        )
+                        self.buf.putNext(seg, force=True)
+                        self._transmitNew(seg)
+                        return True
               
 
     def close(self):
