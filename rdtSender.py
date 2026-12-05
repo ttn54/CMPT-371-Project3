@@ -72,11 +72,15 @@ class Sender:
         # Lock ordering: always acquire self.lock before self.buf.cv, and never
         # perform socket I/O while holding self.buf.cv.
         #   self.buf.cv -> slots, base, next, limit, closed (owned by RdtBuffer)
-        #   self.lock   -> deadline, rcvWin, running, failed
+        #   self.lock   -> deadline, retries, rcvWin, running, failed
+        #                  (self.stateCv shares self.lock)
         self.lock = threading.Lock()
+        self.stateCv = threading.Condition(self.lock)
 
-        # Retransmission deadline
+        # Retransmission deadline and bounded consecutive timeout limit
         self.deadline = None
+        self.retries = 0
+        self.maxRetries = 20
 
         # Receiver's advertised window (in segments); cap effective buffer limit
         self.rcvWin = config.RCV_BUF
@@ -90,6 +94,18 @@ class Sender:
     def _effWin(self):
         """Current effective window in segments: WINDOW capped by rcvWin."""
         return min(self.buf.size, self.rcvWin)
+
+    def _failLocked(self, reason):
+        """Record a fatal transfer error and wake any blocked caller.
+
+        Must be called with self.lock held.
+        """
+        if self.failed is None:
+            self.failed = reason
+        self.deadline = None
+        self.running = False
+        self.buf.close()
+        self.stateCv.notify_all()
 
     def _transmitNew(self, seg):
         """Send an already-admitted data segment, trace it, and arm the timer.
@@ -139,6 +155,8 @@ class Sender:
                     break
 
                 with self.lock:
+                    if not self.running:
+                        break
 
                     # Process incoming acknowledgments.
                     if data is not None:
@@ -172,7 +190,7 @@ class Sender:
                                 and not ack.isFin
                                 and base <= ack.ackNum < nextSeq
                             ):
-                                # Go-Back-N uses cumulative ACKs
+                                # Go-Back-N uses cumulative ACKs.
                                 with self.buf.cv:
                                     for index in range(
                                         base, ack.ackNum + 1
@@ -188,6 +206,7 @@ class Sender:
                                             time.monotonic()
                                             + config.RTO_INIT
                                         )
+                                self.retries = 0
 
                             elif (
                                 ack.isAck
@@ -197,12 +216,14 @@ class Sender:
                                 and self.buf.outstanding() > 0
                             ):
                                 # Receiver is alive but still advertising a
-                                # closed window: wait PERSIST before probing again.
+                                # closed window: reset failure counter and wait
+                                # PERSIST before probing again.
+                                self.retries = 0
                                 self.deadline = (
                                     time.monotonic() + config.PERSIST
                                 )
 
-                    # Check whether the timer has expired.
+                    # Check whether the retransmission timer has expired.
                     if (
                         self.deadline is not None
                         and time.monotonic() >= self.deadline
@@ -212,34 +233,49 @@ class Sender:
                             nextSeq = self.buf.next
 
                         if base < nextSeq:
+                            if self.retries >= self.maxRetries:
+                                self._failLocked(
+                                    "retransmission limit exceeded"
+                                )
+                            else:
+                                self.retries += 1
+                                # Record one timeout for the window.
+                                segment.traceTimeout(base, base, nextSeq)
 
-                            # Record one timeout for the window.
-                            segment.traceTimeout(base, base, nextSeq)
+                                # Go-Back-N: retransmit every outstanding
+                                # segment in order.
+                                effWin = self._effWin()
+                                failedSend = False
+                                for index in range(base, nextSeq):
+                                    seg = self.buf.get(index)
 
-                            # Go-Back-N: retransmit every outstanding
-                            # segment in order.
-                            effWin = self._effWin()
-                            for index in range(base, nextSeq):
-                                seg = self.buf.get(index)
+                                    if seg is not None:
+                                        try:
+                                            self.sock.sendto(
+                                                seg.pack(), self.channelAddr
+                                            )
+                                        except OSError:
+                                            self._failLocked(
+                                                "socket closed during resend"
+                                            )
+                                            failedSend = True
+                                            break
 
-                                if seg is not None:
-                                    self.sock.sendto(
-                                        seg.pack(), self.channelAddr
+                                        segment.traceSend(
+                                            seg,
+                                            base,
+                                            nextSeq,
+                                            effWin
+                                        )
+
+                                if not failedSend:
+                                    # Restart the window timer.
+                                    self.deadline = (
+                                        time.monotonic()
+                                        + config.RTO_INIT
                                     )
-
-                                    segment.traceSend(
-                                        seg,
-                                        base,
-                                        nextSeq,
-                                        effWin
-                                    )
-                            # Restart the window timer.
-                            self.deadline = (
-                                time.monotonic()
-                                + config.RTO_INIT
-                            )
                         else:
-                            # The window is empty, so stop the timer.
+                            # Nothing outstanding; stop timer.
                             self.deadline = None
         self.thread = threading.Thread(
             target=networkLoop, daemon=True
