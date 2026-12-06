@@ -177,7 +177,7 @@ def inWindow(x, base, n):
     space. Comparing sequence numbers with < instead gives the right answer
     only while the space is large enough never to wrap.
     """
-    raise NotImplementedError
+    return (x - base) % space() < n
 
 
 def windowLimit(protocol):
@@ -187,7 +187,9 @@ def windowLimit(protocol):
     and the other needs half of it. Work out which, and why, before you write
     this: the reason is a question you will be asked.
     """
-    raise NotImplementedError
+    if protocol == "sr":
+        return space() // 2
+    return space() - 1
 
 
 # --- GIVEN WINDOW CHECK - do not modify ---
@@ -377,7 +379,23 @@ class RdtBuffer:
         rdtReceiver.py. Placing a segment at the wrong index is therefore not a
         local mistake: it delivers the file in the wrong order.
         """
-        raise NotImplementedError
+        with self.cv:
+            # Outside [base, base + size): not storable yet (or already read).
+            if index < self.base or index >= self.base + self.size:
+                return False
+
+            # Slot already holds a segment: duplicate, leave it untouched.
+            if self.slots[index % self.size] is not None:
+                return False
+
+            self.slots[index % self.size] = seg
+
+            # next is one past the highest index placed; never move it back.
+            self.next = max(self.next, index + 1)
+
+            # Wake getNext() if this filled the slot at base.
+            self.cv.notify_all()
+            return True
 
     def markAcked(self, index):
         """Flag the segment at `index`, then slide base past a run of acked slots.

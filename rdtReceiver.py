@@ -54,6 +54,8 @@ class Receiver:
         self.channelAddr = channelAddr
         self.protocol = protocol
         
+        self.N = segment.checkWindow(protocol)
+
         # Shared receive buffer
         self.buf = RdtBuffer(config.RCV_BUF)
 
@@ -155,7 +157,7 @@ class Receiver:
                                 )
                                 sendFinAck = True
                                 finAckNum = self.finSeq
-                        elif seg.seqNum == rcvBase:
+                        elif seg.seqNum == segment.mask(rcvBase):
                             self.finReceived = True
                             self.finSeq = seg.seqNum
                             self.lingerDeadline = (
@@ -194,7 +196,7 @@ class Receiver:
                                 rcvBase = self.buf.firstEmpty()
                                 free = self.buf.freeSlots()
                             ack = RDTSegment(
-                                ackNum=rcvBase - 1,
+                                ackNum=segment.mask(rcvBase - 1),
                                 flags=segment.FLAG_ACK,
                                 rcvWin=free
                             )
@@ -220,9 +222,12 @@ class Receiver:
                     segment.traceDrop(seg.seqNum, "window")
                     continue
 
+                
+
                 # Accept only the next expected segment, and never block the
                 # network thread when the receive buffer is full.
-                if seg.seqNum == rcvBase:
+                if seg.seqNum == segment.mask(rcvBase):
+                    seg.seqNum = rcvBase
                     if not self.buf.putNext(seg, timeout=0):
                         # Buffer is full: discard rather than deliver, then
                         # re-acknowledge so the sender learns rcvWin.
@@ -239,7 +244,7 @@ class Receiver:
 
                 if rcvBase > 0:
                     ack = RDTSegment(
-                        ackNum=rcvBase - 1,
+                        ackNum=segment.mask(rcvBase - 1),
                         flags=segment.FLAG_ACK,
                         rcvWin=free
                     )

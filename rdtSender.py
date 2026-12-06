@@ -66,8 +66,8 @@ class Sender:
         self.channelAddr = channelAddr
         self.protocol = protocol
 
-        # Shared sender window
-        self.buf = RdtBuffer(config.WINDOW)
+        self.N = segment.checkWindow(protocol)
+        self.buf = RdtBuffer(self.N)
 
         # Lock ordering: always acquire self.lock before self.buf.cv, and never
         # perform socket I/O while holding self.buf.cv.
@@ -178,6 +178,11 @@ class Sender:
                             with self.buf.cv:
                                 base = self.buf.base
                                 nextSeq = self.buf.next
+                                w = ack.ackNum                                   
+                                inFlight = nextSeq - base
+                                newAck = ack.isAck and not ack.isFin and \
+                                        segment.inWindow(w, segment.mask(base), inFlight)
+                                dupAck = ack.isAck and not ack.isFin and w == segment.mask(base - 1)
 
                             # Update flow-control window on valid non-stale ACKs
                             # before traceRecv so the trace reflects the new win.
@@ -188,7 +193,7 @@ class Sender:
                                         and self.finSeg is not None
                                         and ack.ackNum == self.finSeg.seqNum
                                     )
-                                    or (not ack.isFin and ack.ackNum >= base - 1)
+                                    or (not ack.isFin and (newAck or dupAck))
                                 ):
                                     self.rcvWin = ack.rcvWin
                                     self.buf.setLimit(self._effWin())
@@ -207,15 +212,12 @@ class Sender:
                                     self.retries = 0
                                     self.stateCv.notify_all()
 
-                            elif (
-                                ack.isAck
-                                and not ack.isFin
-                                and base <= ack.ackNum < nextSeq
-                            ):
+                            elif newAck:
+                                ackIdx = base + (w - base) % segment.space() # wire -> logical
                                 # Go-Back-N uses cumulative ACKs.
                                 with self.buf.cv:
                                     for index in range(
-                                        base, ack.ackNum + 1
+                                        base, ackIdx + 1
                                     ):
                                         self.buf.markAcked(index)
 
@@ -232,8 +234,7 @@ class Sender:
 
                             elif (
                                 ack.isAck
-                                and not ack.isFin
-                                and ack.ackNum == base - 1
+                                and dupAck
                                 and self.rcvWin == 0
                                 and self.buf.outstanding() > 0
                             ):
@@ -356,7 +357,7 @@ class Sender:
                     seq = self.buf.next
 
                 seg = RDTSegment(
-                    seqNum=seq,
+                    seqNum=segment.mask(seq),
                     flags=0,
                     payload=payload
                 )
@@ -397,7 +398,7 @@ class Sender:
 
                     if shouldProbe:
                         seg = RDTSegment(
-                            seqNum=seq,
+                            seqNum=segment.mask(seq),
                             flags=0,
                             payload=payload
                         )
@@ -429,7 +430,7 @@ class Sender:
                     nextSeq = self.buf.next
 
                 self.finSeg = RDTSegment(
-                    seqNum=nextSeq,
+                    seqNum=segment.mask(nextSeq),
                     flags=segment.FLAG_FIN
                 )
                 self.finAcked = False
