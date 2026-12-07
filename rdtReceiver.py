@@ -225,6 +225,7 @@ class Receiver:
                 if self.protocol == "sr":
                     w = seg.seqNum # Wire value
                     sendAck = False  # reset every segment; case 3 sends nothing
+                    ackWire = w      # wire number the ACK will carry
 
                     if segment.inWindow(w, segment.mask(rcvBase), self.N): # New segment
                         idx = rcvBase + (w - rcvBase) % segment.space()
@@ -235,7 +236,13 @@ class Receiver:
                             if self.buf.putSeqNum(seg, idx):
                                 sendAck = True
                             else:
+                                # Didn't fit: not stored, so do NOT ack this
+                                # segment. Re-ack the last delivered one instead,
+                                # so the sender learns the current rcvWin.
                                 segment.traceDrop(idx, "window")
+                                if rcvBase > 0:
+                                    ackWire = segment.mask(rcvBase - 1)
+                                    sendAck = True
                         
                     elif segment.inWindow(w, segment.mask(rcvBase - self.N), self.N):
                         # Case 2: already delivered, so its ACK must have been
@@ -250,7 +257,7 @@ class Receiver:
                             base = self.buf.base
                             rcvBase = self.buf.firstEmpty()
                             free = self.buf.freeSlots()
-                        ack = RDTSegment(ackNum=w, flags=segment.FLAG_ACK, rcvWin=free)
+                        ack = RDTSegment(ackNum=ackWire, flags=segment.FLAG_ACK, rcvWin=free)
                         try:
                             self.sock.sendto(ack.pack(), self.channelAddr)
                         except OSError:

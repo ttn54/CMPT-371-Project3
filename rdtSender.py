@@ -123,8 +123,12 @@ class Sender:
         self.sock.sendto(seg.pack(), self.channelAddr)
         segment.traceSend(seg, base, nextSeq, self._effWin())
 
-        # Start the timer only if inactive.
-        if self.deadline is None:
+        if self.protocol == "sr":
+            # Selective Repeat
+            seg.tries = 0
+            seg.deadline = time.monotonic() + config.RTO_INIT
+        elif self.deadline is None:
+            # Go-Back-N: start the single window timer only if inactive.
             self.deadline = time.monotonic() + config.RTO_INIT
 
     def start(self):
@@ -184,6 +188,18 @@ class Sender:
                                         segment.inWindow(w, segment.mask(base), inFlight)
                                 dupAck = ack.isAck and not ack.isFin and w == segment.mask(base - 1)
 
+                                # "Behind base": an ACK that carries no new
+                                # information but a current rcvWin. 
+                                if self.protocol == "sr":
+                                    behind = (
+                                        ack.isAck and not ack.isFin
+                                        and segment.inWindow(
+                                            w, segment.mask(base - self.N), self.N
+                                        )
+                                    )
+                                else:
+                                    behind = dupAck
+
                             # Update flow-control window on valid non-stale ACKs
                             # before traceRecv so the trace reflects the new win.
                             if ack.isAck:
@@ -193,7 +209,7 @@ class Sender:
                                         and self.finSeg is not None
                                         and ack.ackNum == self.finSeg.seqNum
                                     )
-                                    or (not ack.isFin and (newAck or dupAck))
+                                    or (not ack.isFin and (newAck or behind))
                                 ):
                                     self.rcvWin = ack.rcvWin
                                     self.buf.setLimit(self._effWin())
@@ -214,26 +230,36 @@ class Sender:
 
                             elif newAck:
                                 ackIdx = base + (w - base) % segment.space() # wire -> logical
-                                # Go-Back-N uses cumulative ACKs.
-                                with self.buf.cv:
-                                    for index in range(
-                                        base, ackIdx + 1
-                                    ):
-                                        self.buf.markAcked(index)
+                                if self.protocol == "sr":
+                                    # Selective Repeat: the ACK names exactly one
+                                    # segment. Cancel that segment's timer and mark
+                                    # it; markAcked slides base past any run of
+                                    # acknowledged slots. Nothing else changes.
+                                    seg = self.buf.get(ackIdx)
+                                    if seg is not None and not seg.acked:
+                                        seg.deadline = None
+                                        self.buf.markAcked(ackIdx)
+                                else:
+                                    # Go-Back-N uses cumulative ACKs.
+                                    with self.buf.cv:
+                                        for index in range(
+                                            base, ackIdx + 1
+                                        ):
+                                            self.buf.markAcked(index)
 
-                                    # Stop the timer if the window is empty;
-                                    # otherwise restart it.
-                                    if self.buf.outstanding() == 0:
-                                        self.deadline = None
-                                    else:
-                                        self.deadline = (
-                                            time.monotonic()
-                                            + config.RTO_INIT
-                                        )
-                                self.retries = 0
+                                        # Stop the timer if the window is empty
+                                        if self.buf.outstanding() == 0:
+                                            self.deadline = None
+                                        else:
+                                            self.deadline = (
+                                                time.monotonic()
+                                                + config.RTO_INIT
+                                            )
+                                    self.retries = 0
 
                             elif (
-                                ack.isAck
+                                self.protocol == "gbn"
+                                and ack.isAck
                                 and dupAck
                                 and self.rcvWin == 0
                                 and self.buf.outstanding() > 0
@@ -246,7 +272,52 @@ class Sender:
                                     time.monotonic() + config.PERSIST
                                 )
 
+                    # every outstanding segment has its own timer
+
+                    if self.protocol == "sr":
+                        with self.buf.cv:
+                            base = self.buf.base
+                            nextSeq = self.buf.next
+
+                        now = time.monotonic()
+                        for index in range(base, nextSeq):
+                            seg = self.buf.get(index)
+
+                            if (
+                                seg is None
+                                or seg.acked
+                                or seg.deadline is None
+                                or now < seg.deadline
+                            ):
+                                continue
+
+                            if seg.tries >= self.maxRetries:
+                                self._failLocked(
+                                    "retransmission limit exceeded"
+                                )
+                                break
+
+                            seg.tries += 1
+                            segment.traceTimeout(seg.seqNum, base, nextSeq)
+                            try:
+                                self.sock.sendto(
+                                    seg.pack(), self.channelAddr
+                                )
+                            except OSError:
+                                self._failLocked(
+                                    "socket closed during resend"
+                                )
+                                break
+
+                            segment.traceSend(
+                                seg, base, nextSeq, self._effWin()
+                            )
+                            seg.deadline = (
+                                time.monotonic() + config.RTO_INIT
+                            )
+
                     # Check whether the retransmission timer has expired.
+                    # Under SR this timer is used only for the FIN.
                     if (
                         self.deadline is not None
                         and time.monotonic() >= self.deadline
@@ -282,7 +353,7 @@ class Sender:
                                         time.monotonic() + config.RTO_INIT
                                     )
 
-                        elif base < nextSeq:
+                        elif self.protocol == "gbn" and base < nextSeq:
                             if self.retries >= self.maxRetries:
                                 self._failLocked(
                                     "retransmission limit exceeded"
@@ -290,7 +361,11 @@ class Sender:
                             else:
                                 self.retries += 1
                                 # Record one timeout for the window.
-                                segment.traceTimeout(base, base, nextSeq)
+                                # Report the wire number, so this line matches
+                                # the SEND line that follows it.
+                                segment.traceTimeout(
+                                    segment.mask(base), base, nextSeq
+                                )
 
                                 # Go-Back-N: retransmit every outstanding
                                 # segment in order.
