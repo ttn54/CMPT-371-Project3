@@ -222,7 +222,42 @@ class Receiver:
                     segment.traceDrop(seg.seqNum, "window")
                     continue
 
-                
+                if self.protocol == "sr":
+                    w = seg.seqNum # Wire value
+                    sendAck = False  # reset every segment; case 3 sends nothing
+
+                    if segment.inWindow(w, segment.mask(rcvBase), self.N): # New segment
+                        idx = rcvBase + (w - rcvBase) % segment.space()
+                        if self.buf.get(idx) is not None: # Ack lost
+                            sendAck = True
+                        else:
+                            seg.seqNum = idx
+                            if self.buf.putSeqNum(seg, idx):
+                                sendAck = True
+                            else:
+                                segment.traceDrop(idx, "window")
+                        
+                    elif segment.inWindow(w, segment.mask(rcvBase - self.N), self.N):
+                        # Case 2: already delivered, so its ACK must have been
+                        # lost. Re-ACK it, discard the payload.
+                        back = (rcvBase - w) % segment.space()  # 1..N behind rcvBase
+                        if rcvBase - back >= 0:  # skip indices that never existed
+                            segment.traceDrop(rcvBase - back, "dup")
+                            sendAck = True
+                        
+                    if sendAck: 
+                        with self.buf.cv:
+                            base = self.buf.base
+                            rcvBase = self.buf.firstEmpty()
+                            free = self.buf.freeSlots()
+                        ack = RDTSegment(ackNum=w, flags=segment.FLAG_ACK, rcvWin=free)
+                        try:
+                            self.sock.sendto(ack.pack(), self.channelAddr)
+                        except OSError:
+                            break
+                        segment.traceSend(ack, base, rcvBase, ack.rcvWin)
+                    continue
+
 
                 # Accept only the next expected segment, and never block the
                 # network thread when the receive buffer is full.
