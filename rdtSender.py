@@ -1,4 +1,4 @@
-# Name: Israk Farhan (301412948), <partner> (<their number>)
+# Name: Israk Farhan (301412948), Zen Nguyen (301652820), Jacob Wong (301591044)
 """The sending half of the protocol: Go-Back-N and Selective Repeat.
 
 Stop-and-wait is Go-Back-N with a window of one, so build task 1 in a way that

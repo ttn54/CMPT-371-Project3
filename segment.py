@@ -1,4 +1,4 @@
-# Name: Israk Farhan (301412948), <partner> (<their number>)
+# Name: Israk Farhan (301412948), Zen Nguyen (301652820), Jacob Wong (301591044)
 """The segment format, the checksum, the sequence space, and the shared buffer.
 
 Both of your programs import this module, which is why the seed lives here: it
